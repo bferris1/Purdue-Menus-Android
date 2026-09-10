@@ -9,9 +9,11 @@ import io.mockk.*
 import io.mockk.impl.annotations.MockK
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestCoroutineDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.Before
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
@@ -25,9 +27,14 @@ import org.junit.Test
 
     @Before fun setUp() {
         MockKAnnotations.init(this, relaxUnitFun = true)
-        Dispatchers.setMain(TestCoroutineDispatcher())
+        Dispatchers.setMain(UnconfinedTestDispatcher())
         viewModel = LoginViewModel(authenticationRepository, favoritesRepository)
         viewModel.loginState.observeForever(observer)
+    }
+
+    @After fun tearDown() {
+        viewModel.loginState.removeObserver(observer)
+        Dispatchers.resetMain()
     }
 
     @Test fun `log in successfully`() {

@@ -59,6 +59,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -105,6 +106,8 @@ fun MenuScreen(
     onFeedbackClicked: () -> Unit,
 ) {
     val context = LocalContext.current
+    val locale = Locale.forLanguageTag(androidx.compose.ui.text.intl.Locale.current.toLanguageTag())
+    val networkErrorMessage by rememberUpdatedState(stringResource(R.string.network_error_message))
     val colors = MenusTheme.colors
     val dayMenu by viewModel.dayMenu.collectAsState()
     val sortedLocations by viewModel.sortedLocations.collectAsState()
@@ -119,7 +122,7 @@ fun MenuScreen(
     LaunchedEffect(viewModel) {
         viewModel.dayMenu.collect { result ->
             if (result is Resource.Error) {
-                snackbarHostState.showSnackbar(context.getString(R.string.network_error_message))
+                snackbarHostState.showSnackbar(networkErrorMessage)
             }
         }
     }
@@ -205,8 +208,8 @@ fun MenuScreen(
                     DateBar(
                         // Recomputed on the hour: the label spells out the day only late at
                         // night, and "Today" stops being true once the date rolls over.
-                        dateText = remember(currentDate, currentHour) {
-                            DateTimeHelper.getFriendlyDateFormat(currentDate, Locale.getDefault(), context)
+                        dateText = remember(currentDate, currentHour, locale, context) {
+                            DateTimeHelper.getFriendlyDateFormat(currentDate, locale, context)
                         },
                         onPreviousDay = viewModel::previousDay,
                         onNextDay = viewModel::nextDay,
@@ -670,7 +673,7 @@ private fun StationCard(station: StationViewObject, onItemLongPressed: (MenuItem
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = station.stationName.uppercase(Locale.getDefault()),
+                    text = station.stationName.uppercase(Locale.forLanguageTag(androidx.compose.ui.text.intl.Locale.current.toLanguageTag())),
                     style = MenusTextStyles.StationHeader,
                     color = colors.station,
                     modifier = Modifier.weight(1f, fill = false),

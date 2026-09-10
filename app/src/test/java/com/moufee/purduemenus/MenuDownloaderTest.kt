@@ -14,7 +14,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.impl.annotations.MockK
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.joda.time.LocalDate
 import org.joda.time.LocalTime
 import org.joda.time.format.DateTimeFormat
@@ -43,7 +43,7 @@ class MenuDownloaderTest {
     }
 
     @Test
-    fun testSuccess() = runBlockingTest {
+    fun testSuccess() = runTest {
         val downloader = MenuDownloader(webservice)
         val locations: MutableList<Location> = ArrayList()
         locations.add(Location("Success", "TEST", "Test Dining Court", 0))
@@ -55,7 +55,7 @@ class MenuDownloaderTest {
     }
 
     @Test
-    fun testFailure() = runBlockingTest {
+    fun testFailure() = runTest {
         val downloader = MenuDownloader(webservice)
         val locations: MutableList<Location> = ArrayList()
         locations.add(Location("Success", "TEST", "Test Dining Court", 0))
@@ -67,7 +67,7 @@ class MenuDownloaderTest {
     }
 
     @Test
-    fun testAllFailure() = runBlockingTest {
+    fun testAllFailure() = runTest {
         val downloader = MenuDownloader(webservice)
         val locations: MutableList<Location> = ArrayList()
         locations.add(Location("Failure", "TEST", "Test Dining Court", 0))
