@@ -15,7 +15,7 @@ class CustomOrderActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MenusTheme {
-                CustomOrderScreen(viewModel)
+                CustomOrderScreen(viewModel, onNavigateUp = ::finish)
             }
         }
     }

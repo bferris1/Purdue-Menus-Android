@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vegetarian_chip_label">VÉG</string>
-    <string name="title_activity_custom_order">Ordre d’affichage des restaurants universitaires</string>
+    <string name="title_activity_custom_order">Ordre et visibilité</string>
     <string name="lunch">déjeuner</string>
     <string name="today">Aujourd\'hui</string>
     <string name="yesterday">Hier</string>
@@ -23,40 +23,39 @@
     <string name="preference_vegetarian_summary_on">Les icônes végétariennes sont affichées.</string>
     <string name="pref_header_general">Général</string>
     <string name="action_send_feedback">Envoyer des commentaires</string>
-    <string name="action_login">S\'identifier</string>
-    <string name="action_sign_in_short">S\'identifier</string>
-    <string name="error_incorrect_password">Le mot de passe n\'est pas correct</string>
-    <string name="error_invalid_email">L\'adresse e-mail n\'est pas correcte</string>
-    <string name="error_invalid_password">Le mot de passe est trop court</string>
-    <string name="error_field_required">Ce champ est requis</string>
-    <string name="prompt_email">Email</string>
-    <string name="prompt_password">mot de passe</string>
-    <string name="title_activity_login">Inscrivez-vous</string>
     <string name="data_unavailable">Indisponible</string>
     <string name="network_error_message">Il y a eu une erreur de réseau</string>
-    <string name="pref_show_serving_times">Afficher les temps de service</string>
+    <string name="pref_show_serving_times">Temps de service</string>
     <string name="late_lunch">Déjeuner tard</string>
     <string name="on">Activé</string>
     <string name="off">Desactivé</string>
     <string name="auto">Utiliser les paramètres système</string>
-    <string name="pref_log_in">Se connecter</string>
-    <string name="pref_summary_not_logged_in">Vous n\'êtes pas connecté</string>
-    <string name="pref_title_show_favorite_count">Afficher les comptes des favoris</string>
-    <string name="login_details">Lorsque vous êtes connecté, l\'application tente de synchroniser vos favoris avec le système de favoris Purdue.</string>
+    <string name="pref_title_show_favorite_count">Comptes des favoris</string>
     <string name="changelog_title">Changelog pour v%1$s</string>
-    <string name="action_clear_favorites">Supprimer Favoris</string>
-    <string name="title_prompt_clear_favorites">Supprimer Favoris?</string>
-    <string name="description_signed_in">Vous êtes connecté en tant que %1$s</string>
-    <string name="prompt_clear_local_favorites">Souhaitez-vous également supprimer vos favoris locaux ou simplement arrêter de les synchroniser?</string>
-    <string name="action_sign_out">Se déconnecter</string>
-    <string name="action_only_logout">Se déconnecter seulement</string>
     <string name="title_privacy_policy">Politique de confidentialité</string>
     <string name="desc_toggle_visibility">basculer la visibilité</string>
-    <string name="pref_title_dark_mode">Mode Sombre</string>
+    <string name="pref_title_appearance">Apparence</string>
     <string name="no_data">Pas de données</string>
-    <string name="pref_title_hide_closed_locations">Cacher les lieux fermés</string>
-    <string name="title_pref_dining_court_order">Gérer l\'ordre d\'affichage des emplacements</string>
-    <string name="pref_summary_dining_court_order">Faites glisser et déposez pour personnaliser.</string>
+    <string name="pref_title_hide_closed_locations">Cacher les lieux sans menu</string>
+    <string name="title_pref_dining_court_order">Ordre et visibilité</string>
+    <string name="pref_summary_dining_court_order">%1$d affichés \u00b7 %2$d cachés</string>
     <string name="update_downloaded_alert">Une mise à jour vient d\'être téléchargée</string>
     <string name="update_downloaded_install">INSTALLER</string>
+    <!-- Paramètres, regroupés en sections -->
+    <string name="settings_section_menu_display">Affichage du menu</string>
+    <string name="settings_section_locations">Emplacements</string>
+    <string name="settings_section_app">Application</string>
+    <string name="pref_summary_hide_closed_locations">Pour le repas que vous consultez</string>
+    <string name="appearance_light">Clair</string>
+    <string name="appearance_dark">Sombre</string>
+    <string name="appearance_system">Système</string>
+    <string name="settings_version_footer">Version %1$s \u00b7 Données de menu de Purdue Dining</string>
+
+    <!-- Ordre et visibilité des emplacements -->
+    <string name="custom_order_instructions">Faites glisser pour réorganiser. Les emplacements cachés n\'apparaissent jamais dans les onglets.</string>
+    <string name="custom_order_shown">Affichés \u00b7 %1$d</string>
+    <string name="custom_order_hidden">Cachés \u00b7 %1$d</string>
+    <string name="custom_order_tab_order">Ordre des onglets</string>
+    <string name="desc_reorder_handle">Réorganiser</string>
+    <string name="desc_navigate_up">Naviguer vers le haut</string>
 </resources>

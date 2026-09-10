@@ -24,6 +24,8 @@ data class MenusColors(
     val bar: Color,
     /** The surface of the meal dropdown. */
     val menuSurface: Color,
+    /** The inside of a text field, one step darker/lighter than the card holding it. */
+    val field: Color,
     /** Hairline between rows inside a card. */
     val divider: Color,
     /** The rule under the dining court tabs. */
@@ -38,6 +40,8 @@ data class MenusColors(
     val muted: Color,
     /** Supporting text, one step stronger than [muted]. */
     val muted2: Color,
+    /** Text that is present but switched off — hidden locations, the version line. */
+    val dim: Color,
     /** Selected tab, indicator and date icon. */
     val accent: Color,
     val onAccent: Color,
@@ -55,6 +59,10 @@ data class MenusColors(
     val heartInactive: Color,
     val vegChipBg: Color,
     val vegChipInk: Color,
+    /** The track of a switch that is off. */
+    val toggleTrack: Color,
+    /** The knob of a switch that is off. */
+    val toggleKnob: Color,
     val scrim: Color,
     val warn: Color,
     val onWarn: Color,
@@ -66,6 +74,7 @@ val DarkMenusColors = MenusColors(
     card = Color(0xFF211D16),
     bar = Color(0xFF1C1811),
     menuSurface = Color(0xFF252017),
+    field = Color(0xFF1A1710),
     divider = Color(0xFF2E2921),
     tabLine = Color(0xFF332E24),
     hairline = Color(0xFF3A3327),
@@ -73,6 +82,7 @@ val DarkMenusColors = MenusColors(
     strongInk = Color(0xFFF3EBDB),
     muted = Color(0xFFA79E8B),
     muted2 = Color(0xFFBDB4A0),
+    dim = Color(0xFF9A9184),
     accent = Color(0xFFF5CE72),
     onAccent = Color(0xFF12100B),
     station = Color(0xFFE9C877),
@@ -85,6 +95,8 @@ val DarkMenusColors = MenusColors(
     heartInactive = Color(0xFFD08D82),
     vegChipBg = Color(0xFF1B3A26),
     vegChipInk = Color(0xFF9BDBAE),
+    toggleTrack = Color(0xFF2A2620),
+    toggleKnob = Color(0xFF58513F),
     scrim = Color(0x8C000000),
     warn = Color(0xFFE5A79B),
     onWarn = Color(0xFF2A0F0B),
@@ -96,6 +108,7 @@ val LightMenusColors = MenusColors(
     card = Color(0xFFFFFDF8),
     bar = Color(0xFFF6EFE3),
     menuSurface = Color(0xFFFFFBF3),
+    field = Color(0xFFF6EFE3),
     divider = Color(0xFFF1EADC),
     tabLine = Color(0xFFE4DBC9),
     hairline = Color(0xFFDCD2BE),
@@ -103,6 +116,7 @@ val LightMenusColors = MenusColors(
     strongInk = Color(0xFF1E1B16),
     muted = Color(0xFF6B6353),
     muted2 = Color(0xFF4E4639),
+    dim = Color(0xFF7A7266),
     accent = Color(0xFF7A5C00),
     onAccent = Color(0xFFFFFBF3),
     station = Color(0xFF3D2F00),
@@ -115,6 +129,8 @@ val LightMenusColors = MenusColors(
     heartInactive = Color(0xFFA85449),
     vegChipBg = Color(0xFFDFEDE2),
     vegChipInk = Color(0xFF1F5B33),
+    toggleTrack = Color(0xFFE7DFCF),
+    toggleKnob = Color(0xFF8A8171),
     scrim = Color(0x521E1B16),
     warn = Color(0xFF8A2318),
     onWarn = Color(0xFFFFFFFF),

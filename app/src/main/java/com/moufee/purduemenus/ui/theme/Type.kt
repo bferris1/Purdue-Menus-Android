@@ -37,8 +37,8 @@ val MenusTypography = Typography(
 )
 
 /**
- * The handful of styles the menus screen calls out specifically. Sizes are taken straight from the
- * 390dp-wide artboards, where one CSS pixel is one dp.
+ * The handful of styles the redesigned screens call out specifically. Sizes are taken straight from
+ * the 390dp-wide artboards, where one CSS pixel is one dp.
  */
 object MenusTextStyles {
     val AppBarTitle = TextStyle(fontFamily = DMSans, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp)
@@ -51,4 +51,20 @@ object MenusTextStyles {
     val ItemName = TextStyle(fontFamily = DMSans, fontSize = 15.sp)
     val Chip = TextStyle(fontFamily = DMSans, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
     val DateLabel = TextStyle(fontFamily = DMSans, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+
+    /** The title of a settings row, and the name of a location on the order screen. */
+    val RowTitle = TextStyle(fontFamily = DMSans, fontSize = 15.sp)
+    /** The current value a settings row carries under its title. */
+    val RowSummary = TextStyle(fontFamily = DMSans, fontSize = 12.5f.sp, lineHeight = 17.sp)
+    /** A segment of the appearance picker. */
+    val SegmentLabel = TextStyle(fontFamily = DMSans, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    /** The version line under the last settings card. */
+    val Footer = TextStyle(fontFamily = DMSans, fontSize = 12.sp, lineHeight = 16.sp)
+
+    /** The sentence a screen opens with, above its first card. */
+    val Headline = TextStyle(fontFamily = DMSans, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 25.sp, letterSpacing = (-0.2).sp)
+    /** Explanatory prose under a [Headline]. */
+    val Body = TextStyle(fontFamily = DMSans, fontSize = 14.sp, lineHeight = 21.sp)
+    /** The label above a text field. It stays put rather than floating away as you type. */
+    val FieldLabel = TextStyle(fontFamily = DMSans, fontSize = 12.5f.sp, fontWeight = FontWeight.SemiBold)
 }

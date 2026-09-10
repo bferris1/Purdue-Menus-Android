@@ -8,9 +8,6 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.dataStoreFile
 import androidx.preference.PreferenceManager
 import androidx.room.Room
-import com.franmontiel.persistentcookiejar.PersistentCookieJar
-import com.franmontiel.persistentcookiejar.cache.SetCookieCache
-import com.franmontiel.persistentcookiejar.persistence.SharedPrefsCookiePersistor
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.firebase.analytics.FirebaseAnalytics
@@ -71,14 +68,12 @@ internal class AppModule {
 
     @Singleton
     @Provides
-    fun provideHttpClient(context: Context): OkHttpClient {
-        //todo: maybe don't use shared prefs, possibly use custom implementation
+    fun provideHttpClient(): OkHttpClient {
         val builder = OkHttpClient.Builder()
             .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
         if (BuildConfig.DEBUG) {
             builder.addInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY))
         }
-        builder.cookieJar(PersistentCookieJar(SetCookieCache(), SharedPrefsCookiePersistor(context)))
         return builder.build()
     }
 

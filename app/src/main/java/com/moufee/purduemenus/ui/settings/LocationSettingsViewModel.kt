@@ -25,8 +25,22 @@ constructor(private val menuRepository: MenuRepository) : ViewModel() {
         if (orderedLocations.isEmpty()) orderedLocations.addAll(list)
     }
 
-    fun moveLocation(fromIndex: Int, toIndex: Int) {
-        orderedLocations.add(toIndex, orderedLocations.removeAt(fromIndex))
+    /** The locations that appear in the tab strip, in tab order. */
+    val shownLocations: List<Location> get() = orderedLocations.filter { !it.isHidden }
+
+    /** The locations kept out of the tab strip. They have no order of their own. */
+    val hiddenLocations: List<Location> get() = orderedLocations.filter { it.isHidden }
+
+    /**
+     * Moves a shown location to another position among the shown ones. Both indices are positions
+     * in [shownLocations]; hidden locations keep their place in [orderedLocations] and are stepped
+     * over, so dragging never reshuffles something the user cannot see.
+     */
+    fun moveShownLocation(fromIndex: Int, toIndex: Int) {
+        val shownIndices = orderedLocations.indices.filter { !orderedLocations[it].isHidden }
+        val from = shownIndices.getOrNull(fromIndex) ?: return
+        val to = shownIndices.getOrNull(toIndex) ?: return
+        orderedLocations.add(to, orderedLocations.removeAt(from))
     }
 
     fun saveOrder() {

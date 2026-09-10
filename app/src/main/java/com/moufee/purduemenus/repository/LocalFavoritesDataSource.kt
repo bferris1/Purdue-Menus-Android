@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 class LocalFavoritesDataSource @Inject constructor(private val favoriteDao: FavoriteDao) : FavoritesDataSource {
-    override suspend fun getFavorites(ticket: String?): List<Favorite> {
+    override suspend fun getFavorites(): List<Favorite> {
         return favoriteDao.getAllFavorites()
     }
 

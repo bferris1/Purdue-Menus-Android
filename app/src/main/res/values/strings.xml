@@ -31,8 +31,7 @@
     <string name="preference_vegetarian_summary_on">Vegetarian icons are shown.</string>
     <string name="preference_vegetarian_summary_off">Vegetarian icons are not shown.</string>
     <string name="action_send_feedback">Send Feedback</string>
-    <string name="title_activity_login">Purdue Sign In</string>
-    <string name="title_activity_custom_order">Dining Court Display Order</string>
+    <string name="title_activity_custom_order">Order &amp; visibility</string>
 
     <string name="pref_night_mode_off" translatable="false">mode_off</string>
     <string name="pref_night_mode_on" translatable="false">mode_on</string>
@@ -41,7 +40,6 @@
     <string name="off">Off</string>
     <string name="auto">Use System Setting</string>
     <string name="on">On</string>
-
 
     <string-array name="pref_nightMode_entries">
         <item>@string/off</item>
@@ -54,44 +52,40 @@
         <item>@string/pref_night_mode_on</item>
     </string-array>
 
-
-    <!-- Strings related to login -->
-    <string name="prompt_email">Email</string>
-    <string name="prompt_password">Password (use BoilerKey)</string>
-    <string name="action_sign_in_short">Sign in</string>
-    <string name="error_invalid_email">This email address is invalid</string>
-    <string name="error_invalid_password">This password is too short</string>
-    <string name="error_incorrect_password">This password is incorrect</string>
-    <string name="error_field_required">This field is required</string>
-    <string name="action_login">Sign In</string>
     <string name="network_error_message">There was an error retrieving the menu.</string>
-    <string name="pref_show_serving_times">Show Serving Times</string>
-    <string name="pref_log_in">Log In</string>
-    <string name="pref_summary_not_logged_in">You are not currently logged in.</string>
-    <string name="pref_title_show_favorite_count">Show Favorite Counts</string>
-    <string name="login_details">When you are logged in, the app will attempt to keep your favorites synchronized with the Purdue favorites system.</string>
-    <string name="hint_purdue_username" translatable="false">Purdue Username</string>
+    <string name="pref_show_serving_times">Serving times</string>
+    <string name="pref_title_show_favorite_count">Favorite counts</string>
     <string name="changelog_title">Changelog for %1$s</string>
     <string name="changelog" translatable="false">
         \n<b>Hide Closed Locations</b>
         \n\nTo make it even easier to compare menus, closed locations are now hidden by default. You can adjust this option in settings.
         </string>
-    <string name="action_clear_favorites">Clear Favorites</string>
-    <string name="action_only_logout">Just Log Out</string>
-    <string name="action_sign_out">Sign Out</string>
-    <string name="description_signed_in">You are signed in as %1$s</string>
-    <string name="prompt_clear_local_favorites">Would you also like to clear your local favorites, or just stop synchronizing them?</string>
-    <string name="title_prompt_clear_favorites">Clear Favorites?</string>
-    <string name="title_privacy_policy">Privacy Policy</string>
+    <string name="title_privacy_policy">Privacy policy</string>
     <string name="desc_toggle_visibility">toggle visibility</string>
-    <string name="pref_title_dark_mode">Dark Mode</string>
+    <string name="pref_title_appearance">Appearance</string>
     <string name="no_data">No Data</string>
-    <string name="pref_title_hide_closed_locations">Hide Closed Locations</string>
+    <string name="pref_title_hide_closed_locations">Hide locations with no menu</string>
     <string name="key_pref_hide_closed_locations" translatable="false">hide_closed_locations</string>
-    <string name="title_pref_dining_court_order">Manage Location Display Order</string>
-    <string name="pref_summary_dining_court_order">Drag and drop to customize.</string>
+    <string name="title_pref_dining_court_order">Order &amp; visibility</string>
+    <string name="pref_summary_dining_court_order">%1$d shown \u00b7 %2$d hidden</string>
     <string name="update_downloaded_alert">An update has just been downloaded.</string>
     <string name="update_downloaded_install">INSTALL</string>
 
+    <!-- Settings, grouped into labelled sections -->
+    <string name="settings_section_menu_display">Menu display</string>
+    <string name="settings_section_locations">Locations</string>
+    <string name="settings_section_app">App</string>
+    <string name="pref_summary_hide_closed_locations">For the meal you\'re viewing</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_system">System</string>
+    <string name="settings_version_footer">Version %1$s \u00b7 Menu data from Purdue Dining</string>
 
+    <!-- Location order and visibility -->
+    <string name="custom_order_instructions">Drag to reorder. Hidden locations never appear in the tab strip.</string>
+    <string name="custom_order_shown">Shown \u00b7 %1$d</string>
+    <string name="custom_order_hidden">Hidden \u00b7 %1$d</string>
+    <string name="custom_order_tab_order">Tab order</string>
+    <string name="desc_reorder_handle">Reorder</string>
+    <string name="desc_navigate_up">Navigate up</string>
 </resources>
