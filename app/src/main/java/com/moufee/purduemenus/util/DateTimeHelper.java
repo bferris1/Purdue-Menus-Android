@@ -17,18 +17,30 @@ import java.util.Locale;
  */
 
 public class DateTimeHelper {
-    public static String getCurrentMeal(){
-        DateTime now = new DateTime();
-        if (now.getHourOfDay() <= 9)
+    /**
+     * The meal being served at the given time, or null late at night when none is.
+     */
+    public static String getMealBeingServed(DateTime time) {
+        int hour = time.getHourOfDay();
+        if (hour <= 9)
             return "Breakfast";
-        else if (now.getHourOfDay() <= 13)
+        else if (hour <= 13)
             return "Lunch";
-        else if (now.getHourOfDay() <= 16)
+        else if (hour <= 16)
             return "Late Lunch";
-        else if (now.getHourOfDay() <= 21 )
+        else if (hour <= 21)
             return "Dinner";
         else
-            return "Breakfast";
+            return null;
+    }
+
+    /**
+     * The meal to show by default. Unlike {@link #getMealBeingServed(DateTime)} this always names a
+     * meal: after the kitchens close for the night it rolls over to the next morning's breakfast.
+     */
+    public static String getCurrentMeal() {
+        String meal = getMealBeingServed(new DateTime());
+        return meal != null ? meal : "Breakfast";
     }
 
     public static String getFriendlyDateFormat(LocalDate dateTime, Locale locale, Context context) {

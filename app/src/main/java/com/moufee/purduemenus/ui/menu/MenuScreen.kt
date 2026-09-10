@@ -80,6 +80,7 @@ import com.moufee.purduemenus.ui.theme.MenusTextStyles
 import com.moufee.purduemenus.ui.theme.MenusTheme
 import com.moufee.purduemenus.util.DateTimeHelper
 import com.moufee.purduemenus.util.Resource
+import com.moufee.purduemenus.util.rememberCurrentHour
 import kotlinx.coroutines.launch
 import org.joda.time.LocalDate
 import org.joda.time.LocalTime
@@ -111,6 +112,8 @@ fun MenuScreen(
     val appPreferences by viewModel.appPreferences.collectAsState()
     val selectedMeal by viewModel.selectedMeal.collectAsState()
     val currentDate by viewModel.currentDate.collectAsState()
+    val currentHour by rememberCurrentHour()
+    val notServingText = stringResource(R.string.not_serving)
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(viewModel) {
@@ -150,14 +153,20 @@ fun MenuScreen(
             // The pager is the source of truth for which court is in front, so the selector reads
             // its serving times from the page currently shown — and shows none when there is none.
             val currentCourt = sortedLocations.getOrNull(pagerState.currentPage)
-            // The dot marks the meal being served at this moment, so it belongs to today alone.
-            val nowServingMeal = remember(currentDate) {
-                if (currentDate == LocalDate.now()) DateTimeHelper.getCurrentMeal() else null
+            // The dot marks the meal being served at this moment, so it belongs to today alone, and
+            // it has to follow the clock — the screen is often left open for hours at a time.
+            val nowServingMeal = remember(currentDate, currentHour) {
+                if (currentDate == LocalDate.now()) DateTimeHelper.getMealBeingServed(currentHour) else null
             }
+            val currentCourtServingTime = servingTimeText(currentCourt?.startTime, currentCourt?.endTime)
             MealSelector(
                 selectedMeal = selectedMeal,
-                servingTime = servingTimeText(currentCourt?.startTime, currentCourt?.endTime),
-                isNowServing = selectedMeal != null && selectedMeal == nowServingMeal,
+                // A court in front that is not serving this meal says so; with no court at all
+                // there is nothing to report.
+                servingTime = if (currentCourt == null) null else currentCourtServingTime ?: notServingText,
+                isNowServing = selectedMeal != null &&
+                        selectedMeal == nowServingMeal &&
+                        currentCourtServingTime != null,
                 showServingTimes = appPreferences.showServingTimes,
                 enabled = dayMenu.isSuccess,
                 expanded = mealMenuExpanded,
@@ -194,7 +203,9 @@ fun MenuScreen(
                         }
                     }
                     DateBar(
-                        dateText = remember(currentDate) {
+                        // Recomputed on the hour: the label spells out the day only late at
+                        // night, and "Today" stops being true once the date rolls over.
+                        dateText = remember(currentDate, currentHour) {
                             DateTimeHelper.getFriendlyDateFormat(currentDate, Locale.getDefault(), context)
                         },
                         onPreviousDay = viewModel::previousDay,
@@ -210,7 +221,8 @@ fun MenuScreen(
                             nowServingMeal = nowServingMeal,
                         ),
                         selectedMeal = selectedMeal,
-                        showServingTimes = appPreferences.showServingTimes,
+                        // With no court in front there is nothing to report hours for.
+                        showServingTimes = appPreferences.showServingTimes && currentCourt != null,
                         onMealSelected = {
                             mealMenuExpanded = false
                             viewModel.setSelectedMeal(it)
@@ -223,15 +235,20 @@ fun MenuScreen(
     }
 }
 
-private fun servingTimeText(start: LocalTime?, end: LocalTime?): String =
+/**
+ * The hours a dining court serves a meal, or null when it does not serve it at all: the API leaves
+ * the hours off a meal a court is closed for, and leaves the meal out entirely on days it never
+ * opens for it (Windsor serves no breakfast).
+ */
+private fun servingTimeText(start: LocalTime?, end: LocalTime?): String? =
     if (start != null && end != null) {
         "${ServingTimeFormatter.print(start)} – ${ServingTimeFormatter.print(end)}"
     } else {
-        ""
+        null
     }
 
 /** One entry in the meal selector's dropdown. */
-private data class MealOption(val name: String, val servingTime: String, val isNowServing: Boolean)
+private data class MealOption(val name: String, val servingTime: String?, val isNowServing: Boolean)
 
 /**
  * The meals available for the day, with the serving times of the dining court currently in front.
@@ -248,10 +265,12 @@ private fun mealOptions(
         .filter { it != "Late Lunch" || dayMenu?.hasLateLunch == true }
         .map { mealName ->
             val court = courtName?.let { dayMenu?.meals?.get(mealName)?.locations?.get(it) }
+            val servingTime = servingTimeText(court?.startTime, court?.endTime)
             MealOption(
                 name = mealName,
-                servingTime = servingTimeText(court?.startTime, court?.endTime),
-                isNowServing = mealName == nowServingMeal,
+                servingTime = servingTime,
+                // A court that is not serving this meal gets no dot, whatever the hour.
+                isNowServing = mealName == nowServingMeal && servingTime != null,
             )
         }
 
@@ -313,14 +332,19 @@ private fun DiningCourtTabs(
         containerColor = colors.shell,
         contentColor = colors.accent,
         edgePadding = 8.dp,
+        // The positions come from the row's last layout pass, so they lag a change in the number
+        // of courts by a frame: the selected index can point past the end until layout catches up,
+        // and there is nothing to underline in the meantime.
         indicator = { tabPositions ->
-            Box(
-                Modifier
-                    .tabIndicatorOffset(tabPositions[selectedIndex])
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
-                    .background(colors.accent)
-            )
+            tabPositions.getOrNull(selectedIndex)?.let { position ->
+                Box(
+                    Modifier
+                        .tabIndicatorOffset(position)
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
+                        .background(colors.accent)
+                )
+            }
         },
         // The built-in divider is laid out inside the scrolling row, so it stops at the last tab;
         // the design's rule runs the full width of the screen. Drawn below the row instead.
@@ -396,7 +420,7 @@ private fun DiningCourtMeal.favoriteCount(favoriteItemIds: Set<String>, showFavo
 @Composable
 private fun MealSelector(
     selectedMeal: String?,
-    servingTime: String,
+    servingTime: String?,
     isNowServing: Boolean,
     showServingTimes: Boolean,
     enabled: Boolean,
@@ -428,7 +452,7 @@ private fun MealSelector(
                 style = MenusTextStyles.MealName,
                 color = colors.mealInk,
             )
-            if (showServingTimes && servingTime.isNotEmpty()) {
+            if (showServingTimes && servingTime != null) {
                 Text(
                     text = servingTime,
                     style = MenusTextStyles.MealTime,
@@ -520,9 +544,9 @@ private fun MealMenuOverlay(
                             color = if (selected) colors.mealInk else colors.ink,
                         )
                     }
-                    if (showServingTimes && meal.servingTime.isNotEmpty()) {
+                    if (showServingTimes) {
                         Text(
-                            text = meal.servingTime,
+                            text = meal.servingTime ?: stringResource(R.string.not_serving),
                             style = MenusTextStyles.MealTime,
                             color = if (selected) colors.mealSub else colors.muted,
                         )
