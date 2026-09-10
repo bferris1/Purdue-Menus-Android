@@ -28,5 +28,9 @@
     <color name="accent_grey">#e0e0e0</color>
     <color name="separator_grey">#87b7b7b7</color>
 
+    <!-- System bars, kept in step with the menus design tokens in ui/theme/Color.kt -->
+    <color name="systemBarShell">#FFFBF3</color>
+    <color name="systemBarBottom">#F6EFE3</color>
+
     <color name="snackbarButtonColor">@color/colorPrimary</color>
 </resources>
