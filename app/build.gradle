@@ -7,6 +7,7 @@ plugins {
     id 'com.google.firebase.firebase-perf'
     id 'com.google.protobuf' version '0.10.0'
     id 'org.jetbrains.kotlin.plugin.compose'
+    id 'com.apollographql.apollo' version '5.1.0'
 }
 
 def keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -160,6 +161,7 @@ dependencies {
     implementation 'joda-time:joda-time:2.14.3'
 
     // Networking
+    implementation 'com.apollographql.apollo:apollo-runtime:5.1.0'
     implementation 'com.squareup.retrofit2:retrofit:3.0.0'
     implementation 'com.squareup.okhttp3:okhttp:5.5.0'
     implementation 'com.squareup.okhttp3:logging-interceptor:5.5.0'
@@ -198,6 +200,17 @@ dependencies {
     // Compose UI tests
     androidTestImplementation "androidx.compose.ui:ui-test-junit4"
     debugImplementation "androidx.compose.ui:ui-test-manifest"
+}
+
+apollo {
+    service('menus') {
+        packageName.set('com.moufee.purduemenus.api.graphql')
+        schemaFile.set(file('src/main/graphql/schema.graphqls'))
+        introspection {
+            endpointUrl.set('https://api.hfs.purdue.edu/menus/v3/GraphQL')
+            schemaFile.set(file('src/main/graphql/schema.graphqls'))
+        }
+    }
 }
 
 ksp {

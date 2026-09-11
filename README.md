@@ -35,6 +35,38 @@ Upgrade validation (2026-09-10): Gradle configuration and build task graph,
 Lint passed with 0 errors and 141 warnings. Device tests and signed release
 packaging were not run.
 
+## GraphQL migration setup
+
+Apollo Kotlin 5.1.0 is configured for
+`https://api.hfs.purdue.edu/menus/v3/GraphQL`. Hilt provides a singleton
+`ApolloClient` using the same OkHttp client as Retrofit, including its timeout
+and debug logging. Future consumers can constructor-inject
+`com.apollographql.apollo.ApolloClient`.
+
+The app still uses the existing Retrofit webservice exclusively. No GraphQL
+operations or consumers are included, and constructing the client makes no
+requests. Custom scalar adapters, caching, authentication, and conversion to
+domain models are deferred until migration.
+
+The full API schema is checked in at `app/src/main/graphql/schema.graphqls`.
+Refresh it explicitly, then review and commit the schema changes:
+
+```sh
+./gradlew :app:downloadMenusApolloSchemaFromIntrospection
+```
+
+Normal builds use the checked-in schema and do not download it or contact the
+GraphQL endpoint. Add future `.graphql` operation files under
+`app/src/main/graphql/`. The `menus` service generates Kotlin models in
+`com.moufee.purduemenus.api.graphql`; run generation explicitly with:
+
+```sh
+./gradlew :app:generateMenusApolloSources
+```
+
+Generation is also integrated into compilation. With no operations yet, no
+query models are expected. Generated build output should not be committed.
+
 <a href='https://play.google.com/store/apps/details?id=com.moufee.purduemenus&pcampaignid=MKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'>
 <img width="200" alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png'/></a>
 

@@ -8,6 +8,8 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.dataStoreFile
 import androidx.preference.PreferenceManager
 import androidx.room.Room
+import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.network.okHttpClient
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.firebase.analytics.FirebaseAnalytics
@@ -43,6 +45,13 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 internal class AppModule {
+    @Singleton
+    @Provides
+    fun provideApolloClient(client: OkHttpClient): ApolloClient = ApolloClient.Builder()
+        .serverUrl("https://api.hfs.purdue.edu/menus/v3/GraphQL")
+        .okHttpClient(client)
+        .build()
+
     @Singleton
     @Provides
     fun provideWebService(executors: AppExecutors, moshi: Moshi, client: OkHttpClient): Webservice {
