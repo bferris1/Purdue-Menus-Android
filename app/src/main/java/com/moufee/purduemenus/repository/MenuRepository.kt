@@ -1,22 +1,16 @@
 package com.moufee.purduemenus.repository
 
 import androidx.lifecycle.LiveData
+import com.apollographql.apollo.ApolloClient
 import com.moufee.purduemenus.api.MenuCache
 import com.moufee.purduemenus.api.MenuDownloader
-import com.moufee.purduemenus.api.Webservice
-import com.moufee.purduemenus.api.models.RemoteDiningCourtMenu
-import com.moufee.purduemenus.api.models.RemoteLocation
-import com.moufee.purduemenus.api.models.RemoteMenuItem
-import com.moufee.purduemenus.api.models.RemoteStation
+import com.moufee.purduemenus.api.graphql.GetDiningCourtsQuery
 import com.moufee.purduemenus.db.LocationDao
 import com.moufee.purduemenus.repository.data.menus.DayMenu
-import com.moufee.purduemenus.repository.data.menus.DiningCourtMeal
 import com.moufee.purduemenus.repository.data.menus.Location
-import com.moufee.purduemenus.repository.data.menus.Meal
-import com.moufee.purduemenus.repository.data.menus.MenuItem
-import com.moufee.purduemenus.repository.data.menus.Station
 import com.moufee.purduemenus.util.AppExecutors
 import com.moufee.purduemenus.util.Resource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +18,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
+import okio.ByteString.Companion.decodeBase64
 import org.joda.time.LocalDate
 import timber.log.Timber
 import java.io.IOException
@@ -39,7 +34,7 @@ import kotlin.coroutines.EmptyCoroutineContext
  */
 @Singleton
 class MenuRepository @Inject
-constructor(private val mWebservice: Webservice,
+constructor(private val apolloClient: ApolloClient,
             private val mAppExecutors: AppExecutors,
             private val mLocationDao: LocationDao,
             private val menuDownloader: MenuDownloader,
@@ -75,18 +70,22 @@ constructor(private val mWebservice: Webservice,
                 Timber.d("Could not read from file")
                 emit(Resource.Loading)
             }
-        } catch (t: Throwable) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Exception) {
             emit(Resource.Loading)
             Timber.e(t)
         }
         try {
-            fullMenu = menuDownloader.getMenus(dateTime, locations).toDayMenu(dateTime)
+            fullMenu = menuDownloader.getMenus(dateTime, locations)
             emit(Resource.Success(fullMenu))
             menuCache.put(fullMenu)
-        } catch (t: Throwable) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Exception) {
             Timber.e(t)
             if (fullMenu == null)
-                emit(Resource.Error(t as Exception))
+                emit(Resource.Error(t))
         }
     }.flowOn(Dispatchers.IO)
 
@@ -99,51 +98,57 @@ constructor(private val mWebservice: Webservice,
     }
 
     private fun updateLocationsFromNetwork() {
-        val locationsDefaultOrder = mapOf("Earhart" to 0, "Windsor" to 1, "Wiley" to 2, "Ford" to 3, "Hillenbrand" to 4)
         CoroutineScope(EmptyCoroutineContext + Dispatchers.IO).launch {
-            try {
-                val response = mWebservice.getLocations()
-                val locations = response.body()?.Location?.map { it.toLocation() }
-                if (response.isSuccessful && locations != null) {
-                    for (location in locations) {
-                        location.displayOrder = locationsDefaultOrder[location.Name] ?: 100
-                    }
-                    Timber.d("getLocations: ${response.body()?.Location}")
-                    mLocationDao.insertAll(locations)
-                    val currentLocations = mLocationDao.getAllList()
-                    currentLocations.forEach { current -> if (locations.find { it.LocationId == current.LocationId } == null) mLocationDao.delete(current) }
-                } else {
-                    Timber.e("Locations request failed. ${response.message()}")
-                }
-            } catch (e: IOException) {
-                e.printStackTrace()
+            refreshLocations()
+        }
+    }
+
+    internal suspend fun refreshLocations() {
+        val locationsDefaultOrder = mapOf("Earhart" to 0, "Windsor" to 1, "Wiley" to 2, "Ford" to 3, "Hillenbrand" to 4)
+        try {
+            val response = apolloClient.query(GetDiningCourtsQuery()).execute()
+            response.exception?.let { throw IOException("Locations request failed", it) }
+            if (!response.errors.isNullOrEmpty()) {
+                throw IOException("Locations query returned errors: ${response.errors}")
             }
+            val courts = response.data?.diningCourts
+                ?: throw IOException("Missing dining court list")
+            // Validate the entire response before writing: partial data must never delete saved locations.
+            val locations = courts.map { court ->
+                court ?: throw IOException("Incomplete dining court list")
+                Location(
+                    Name = court.name,
+                    LocationId = court.id.toLegacyLocationId(),
+                    FormalName = court.formalName ?: court.name,
+                    displayOrder = locationsDefaultOrder[court.name] ?: 100,
+                )
+            }
+            if (locations.map { it.LocationId }.toSet().size != locations.size) {
+                throw IOException("Duplicate dining court IDs")
+            }
+            // IGNORE on existing keys preserves the user's display order and hidden setting.
+            mLocationDao.insertAll(locations)
+            val currentLocations = mLocationDao.getAllList()
+            currentLocations.forEach { current ->
+                if (locations.none { it.LocationId == current.LocationId }) mLocationDao.delete(current)
+            }
+        } catch (e: IOException) {
+            Timber.e(e, "Could not refresh locations from GraphQL")
         }
     }
 
 
 }
 
-fun List<RemoteDiningCourtMenu>.toDayMenu(dateTime: LocalDate): DayMenu {
-    val mealNameToMealListMap: MutableMap<String, MutableList<DiningCourtMeal>> = HashMap()
-    for (apiDiningCourtMenu in this) {
-        for (apiMeal in apiDiningCourtMenu.Meals) {
-            if (mealNameToMealListMap.containsKey(apiMeal.Name).not())
-                mealNameToMealListMap[apiMeal.Name] = mutableListOf()
-            mealNameToMealListMap[apiMeal.Name]?.add(DiningCourtMeal(
-                    diningCourtName = apiDiningCourtMenu.Location,
-                    status = apiMeal.Status,
-                    startTime = apiMeal.Hours?.StartTime,
-                    endTime = apiMeal.Hours?.EndTime,
-                    stations = apiMeal.Stations.toEntity()
-            ))
+// Purdue currently encodes global IDs as Base64("DiningCourt:<v2 LocationId>").
+// Keep the legacy Room key; reject an unexpected format instead of replacing saved rows.
+private fun String.toLegacyLocationId(): String {
+    val decoded = decodeBase64()?.utf8() ?: throw IOException("Invalid dining court ID")
+    val prefix = "DiningCourt:"
+    if (!decoded.startsWith(prefix)) throw IOException("Unexpected dining court ID type")
+    return decoded.removePrefix(prefix).also { key ->
+        if (key.isBlank() || key.any { it.isWhitespace() || it == ':' || it == '\uFFFD' }) {
+            throw IOException("Invalid legacy location key")
         }
     }
-    return DayMenu(dateTime, mealNameToMealListMap.mapValues { (name, mealList) -> Meal(name, mealList.map { Pair(it.diningCourtName, it) }.toMap()) })
 }
-
-fun List<RemoteStation>.toEntity() = map { Station(it.Name, it.Items.map { item -> item.toEntity() }) }
-
-fun RemoteMenuItem.toEntity() = MenuItem(Name, IsVegetarian, ID)
-
-fun RemoteLocation.toLocation() = Location(this.Name, this.LocationId, this.FormalName)

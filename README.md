@@ -35,18 +35,50 @@ Upgrade validation (2026-09-10): Gradle configuration and build task graph,
 Lint passed with 0 errors and 141 warnings. Device tests and signed release
 packaging were not run.
 
-## GraphQL migration setup
+## GraphQL locations and menus
 
 Apollo Kotlin 5.1.0 is configured for
 `https://api.hfs.purdue.edu/menus/v3/GraphQL`. Hilt provides a singleton
-`ApolloClient` using the same OkHttp client as Retrofit, including its timeout
-and debug logging. Future consumers can constructor-inject
+`ApolloClient` using the shared OkHttp client, including its timeout
+and debug logging. Consumers can constructor-inject
 `com.apollographql.apollo.ApolloClient`.
 
-The app still uses the existing Retrofit webservice exclusively. No GraphQL
-operations or consumers are included, and constructing the client makes no
-requests. Custom scalar adapters, caching, authentication, and conversion to
-domain models are deferred until migration.
+`MenuRepository` refreshes locations using `GetDiningCourts.graphql`, and
+`MenuDownloader` fetches daily menus with `GetDiningCourtMenu.graphql`. The
+Retrofit service and v2 response models have been removed. The GraphQL `diningCourts`
+list includes the same dining courts, Quick Bites, and On-the-GO locations as
+v2 (all 12 locations matched during live verification on 2026-09-10).
+
+Purdue currently encodes each GraphQL ID as Base64(`DiningCourt:<LocationId>`).
+The repository validates and decodes this format to retain existing Room keys,
+preserving user ordering and hidden settings through the existing insert-ignore
+behavior. This is a verified server convention, not a GraphQL guarantee. An
+unexpected ID format, duplicate ID, null list/entry, transport failure, or
+GraphQL error rejects the refresh before database writes. A successful empty
+list is treated as authoritative, matching the previous synchronization behavior.
+Nullable formal names fall back to the location name. This operation needs no
+custom scalar adapters, authentication, or Apollo cache.
+
+Daily menus use one concurrent request per requested location, passing its
+legacy `LocationId` and an ISO date to `diningCourtByLocationId`. Apollo maps
+`Date`, `DateTimeOffset`, and `Guid` to strings; the downloader converts timestamps
+to Joda local times in `America/Indiana/Indianapolis`, independent of the device
+time zone. Meal names (including Late Lunch) and the existing status strings
+are retained. Unknown statuses are treated as unavailable.
+
+Items use `displayName`, the v2-compatible `itemId` for favorites, and the
+`Vegetarian` trait of type `Preference`. Missing traits do not mark an item as
+vegetarian; a nullable station name becomes an empty name. Live comparison of
+Earhart and Windsor on 2026-09-10 and Ford on 2026-09-12 matched 314 item entries
+by meal/station/ID, display name, and vegetarian flag, including Late Lunch and
+a closed dinner.
+
+HTTP/GraphQL errors, missing court/menu data, and malformed timestamps fail that
+location's request. Other successful locations still display; when all requests
+fail, the repository retains its cached menu. A successful empty meal list is
+valid. Cancellation propagates without caching an empty result. The downloader
+returns the existing `DayMenu` model directly, so the JSON cache, UI, favorites,
+and seven-day background prefetch use the same format as before.
 
 The full API schema is checked in at `app/src/main/graphql/schema.graphqls`.
 Refresh it explicitly, then review and commit the schema changes:
@@ -56,7 +88,7 @@ Refresh it explicitly, then review and commit the schema changes:
 ```
 
 Normal builds use the checked-in schema and do not download it or contact the
-GraphQL endpoint. Add future `.graphql` operation files under
+GraphQL endpoint. Add additional `.graphql` operation files under
 `app/src/main/graphql/`. The `menus` service generates Kotlin models in
 `com.moufee.purduemenus.api.graphql`; run generation explicitly with:
 
@@ -64,8 +96,8 @@ GraphQL endpoint. Add future `.graphql` operation files under
 ./gradlew :app:generateMenusApolloSources
 ```
 
-Generation is also integrated into compilation. With no operations yet, no
-query models are expected. Generated build output should not be committed.
+Generation is also integrated into compilation. Generated build output should
+not be committed.
 
 <a href='https://play.google.com/store/apps/details?id=com.moufee.purduemenus&pcampaignid=MKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'>
 <img width="200" alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png'/></a>

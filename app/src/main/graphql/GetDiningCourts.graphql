@@ -1,0 +1,7 @@
+query GetDiningCourts {
+  diningCourts {
+    id
+    name
+    formalName
+  }
+}

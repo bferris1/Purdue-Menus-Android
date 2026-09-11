@@ -1,0 +1,26 @@
+query GetDiningCourtMenu($locationId: String!, $date: Date!) {
+  diningCourtByLocationId(locationId: $locationId) {
+    name
+    dailyMenu(date: $date) {
+      meals {
+        name
+        status
+        startTime
+        endTime
+        stations {
+          name
+          items {
+            displayName
+            item {
+              itemId
+              traits {
+                name
+                type
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

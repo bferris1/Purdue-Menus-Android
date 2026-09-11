@@ -32,7 +32,7 @@ Java 17 toolchain; `compileSdk` 37, `targetSdk` 34, `minSdk` 23. The debug build
 
 ## Architecture
 
-Single Gradle module (`:app`), package `com.moufee.purduemenus`, all-Compose UI, Hilt for DI, coroutines/Flow throughout. Data is fetched from Purdue's public HFS API (`https://api.hfs.purdue.edu/menus/v2/...`) via Retrofit + Moshi. Dates and times use **Joda-Time** (`LocalDate`, `LocalTime`), not `java.time` — custom Moshi adapters in `api/` handle them.
+Single Gradle module (`:app`), package `com.moufee.purduemenus`, all-Compose UI, Hilt for DI, coroutines/Flow throughout. Locations and menus are fetched from Purdue's public HFS GraphQL API (`https://api.hfs.purdue.edu/menus/v3/GraphQL`) via Apollo Kotlin. Retrofit and the v2 response models have been removed. Dates and times use **Joda-Time** (`LocalDate`, `LocalTime`); Moshi adapters in `api/` preserve the disk-cache format. See README for GraphQL generation and schema refresh commands.
 
 ### Menus are cached as JSON files, not in Room
 
@@ -48,7 +48,7 @@ This is the most important thing to know about the data layer. Room (`db/AppData
 
 `workers/DownloadWorker` prefetches the next 7 days into the same `MenuCache`, enqueued as unique periodic work (`"downloader"`, 1 day, requires network + battery not low) from `MenuActivity.onCreate`.
 
-The API's per-location response shape (`RemoteDiningCourtMenu` → meals → stations → items) is pivoted into the app's meal-first shape by `List<RemoteDiningCourtMenu>.toDayMenu()` at the bottom of `MenuRepository.kt`, which is where `Remote*` models become `repository/data/menus` domain models.
+`MenuDownloader.getMenus()` maps generated Apollo models directly into the meal-first `DayMenu`. It retains meal names and legacy favorite `itemId` values, derives vegetarian flags from preference traits, and converts offset timestamps to Purdue local time. A GraphQL error or null court/menu fails that location; cancellation propagates. `MenuRepository` uses `GetDiningCourts` and validates/decodes global location IDs to keep legacy Room keys and user preferences.
 
 ### WorkManager uses a hand-rolled factory, not `@HiltWorker`
 

@@ -16,16 +16,13 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.moufee.purduemenus.AppPreferences
 import com.moufee.purduemenus.BuildConfig
-import com.moufee.purduemenus.api.DateTimeTypeAdapter
 import com.moufee.purduemenus.api.LocalDateAdapter
 import com.moufee.purduemenus.api.LocalTimeTypeAdapter
-import com.moufee.purduemenus.api.Webservice
 import com.moufee.purduemenus.db.AppDatabase
 import com.moufee.purduemenus.db.FavoriteDao
 import com.moufee.purduemenus.db.LocationDao
 import com.moufee.purduemenus.preferences.AppPreferencesSerializer
 import com.moufee.purduemenus.preferences.getAppPreferencesMigration
-import com.moufee.purduemenus.util.AppExecutors
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import dagger.Module
@@ -34,8 +31,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
 import javax.inject.Singleton
 
 /**
@@ -54,22 +49,9 @@ internal class AppModule {
 
     @Singleton
     @Provides
-    fun provideWebService(executors: AppExecutors, moshi: Moshi, client: OkHttpClient): Webservice {
-        return Retrofit.Builder()
-            .baseUrl("https://api.hfs.purdue.edu")
-            .client(client)
-            .addConverterFactory(MoshiConverterFactory.create(moshi))
-            .callbackExecutor(executors.diskIO())
-            .build()
-            .create(Webservice::class.java)
-    }
-
-    @Singleton
-    @Provides
     fun provideMoshi(): Moshi {
         return Moshi.Builder()
             .add(LocalTimeTypeAdapter())
-            .add(DateTimeTypeAdapter())
             .add(LocalDateAdapter())
             .add(KotlinJsonAdapterFactory())
             .build()
