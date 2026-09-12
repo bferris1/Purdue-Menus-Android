@@ -1,6 +1,8 @@
 # Stage 2 — Circuit, single activity, Hilt retained
 
-**Depends on:** Stage 1. **Ships on its own.** **Independent of Stage 3.**
+**Depends on:** Stage 1 in practice, not by compilation — Stage 2 would compile against the old
+repository APIs, but the Menu presenter's inputs change when Stage 1 lands, so doing it first means
+writing that presenter twice. **Ships on its own. Independent of Stage 3 in both directions.**
 
 ## Goal
 
@@ -34,12 +36,24 @@ implementation 'com.slack.circuit:circuit-codegen-annotations:0.38.0'
 implementation 'com.slack.circuit:circuitx-gesture-navigation:0.38.0'
 ksp          'com.slack.circuit:circuit-codegen:0.38.0'
 testImplementation 'com.slack.circuit:circuit-test:0.38.0'
-
-// circuit-retained resolves its store through LocalViewModelStoreOwner
-implementation "androidx.lifecycle:lifecycle-viewmodel-compose:$lifecycle_version"
-
-implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0'
 ```
+
+**No `kotlinx-serialization-json`.** `circuit-serialization` declares
+`api(kotlinx-serialization-core)` and `api(androidx.savedstate)` and uses no JSON at all: the saver
+encodes through `androidx.savedstate.serialization.encodeToSavedState` / `decodeFromSavedState`
+(`../circuit/circuit-serialization/src/commonMain/.../SerializableCircuitSaver.kt:7-9`), not to a JSON
+string. The serialization *Gradle plugin* is still
+required (it generates the serializers for `@CircuitSerializable`, which is `@MetaSerializable`); the
+json *artifact* is not.
+
+**No explicit `lifecycle-viewmodel-compose` needed.** Circuit 0.38.0's retained state is built on
+Compose's own retain API (`androidx.compose.runtime.retain` — `LocalRetainedValuesStore`,
+`ForgetfulRetainedValuesStore`). On Android the default *owner* still resolves through
+`LocalViewModelStoreOwner`, but `ComponentActivity` already is one and the dependency arrives
+transitively. The practical rule is just: don't go out of your way to strip lifecycle dependencies
+during cleanup. Note `rememberRetained` itself is stable API in 0.38.0, while the owner/store plumbing
+(`RetainedValuesStoreProvider`, `RetainedValuesStoreOwner`) is `@ExperimentalCircuitRetainedApi` — if
+an explicit owner is ever needed, that opt-in comes with it.
 
 ```groovy
 ksp {
@@ -53,8 +67,9 @@ and apply `org.jetbrains.kotlin.plugin.serialization` in the app module.
 
 Circuit 0.38.0 is built against Kotlin 2.4.10 / Compose 1.11.4 and sets `minSdk = 23` — all
 compatible with this project (Kotlin 2.4.20, Compose BOM 2026.09.00, `minSdk` 23). Circuit ships as
-normal Kotlin libraries plus a KSP processor, so unlike Metro there is no compiler-plugin version
-coupling to Kotlin.
+normal Kotlin libraries plus a KSP processor, so there is no compiler-plugin version coupling to
+Kotlin at all. (Metro, being a compiler plugin, does have such coupling — but it publishes supported
+Kotlin *ranges* rather than a 1:1 pin, and 2.4.20 is covered. See Stage 3, Step 1.)
 
 **Do not add Parcelize.** Circuit 0.38.0 removed `Parcelable` from `Screen` and `PopResult`; the
 serialization path is the supported one.
@@ -127,6 +142,24 @@ Fixes landing here:
   message (today `LaunchedEffect(viewModel)` re-shows it on every `Resource.Error`)
 - fall back to the first available court when the selected one disappears
 
+#### Decision: how a failed refresh over cached content surfaces
+
+Stage 1 preserves the rule that `Resource.Error` is emitted **only** when nothing came from cache. The
+consequence, stated plainly: a refresh that fails while a cached menu is on screen is *silent today* —
+no snackbar, no indicator, stale data presented as current. `Resource` has no way to say "this content
+is cached and the refresh failed".
+
+This stage must pick one, because the presenter's state shape depends on it:
+
+| Option | State shape | Cost |
+| --- | --- | --- |
+| **A. Stay silent** | unchanged | zero work; a user offline for days sees stale menus with no hint |
+| **B. Stale metadata (recommended)** | add `isStale` / `lastRefreshFailed` alongside the content, distinct from `Resource.Error` | small — one field, one subtle UI affordance; `Resource.Error` semantics unchanged, so Stage 1's contract and its tests stay valid |
+| **C. Error replaces content** | `Resource.Error` even with cache present | **rejected** — contradicts Stage 1 and destroys the "stale cache survives a failed refresh" behavior the app deliberately has |
+
+Option B is recommended and assumed by the test list below. Note it is *additive*: it does not change
+when `Resource.Error` is emitted, so nothing in Stage 1 needs revisiting.
+
 ### `SettingsPresenter`
 
 Owns what `SettingsActivity` does inline today: preference observation, shown/hidden location counts,
@@ -188,9 +221,27 @@ the selected date, meal, or court. Recreation restores the saved stack.
 ### External actions
 
 Feedback (`ACTION_SENDTO` mailto) and the privacy policy (`ACTION_VIEW`) are Android actions, not
-Circuit destinations. Route them through an activity-scoped interface handed to the presenters, and
-keep the `ActivityNotFoundException` guard that exists today (`MenuActivity.kt:78`) — extended to the
-privacy link, which has none.
+Circuit destinations.
+
+**They cannot be injected into the presenters.** Circuit presenter factories are contributed to
+`SingletonComponent`, and a singleton binding cannot depend on an activity-scoped one — so "hand the
+presenters an activity-scoped interface" is not implementable as constructor injection. Pick one of:
+
+1. **Presenter emits, host performs (preferred).** The event sink records the intent to open feedback
+   or the privacy policy in state — e.g. a one-shot `pendingExternalAction` field acknowledged the same
+   way snackbar messages are. `MenuActivity` consumes it and fires the `Intent`. Keeps presenters free
+   of Android context and unit-testable with `circuit-test`, and needs no DI change.
+2. **CompositionLocal.** The host provides a `LocalExternalActions` that the *UI* reads directly.
+   Appropriate because these are chrome affordances with no presenter logic behind them — the UI
+   calling out is not a state transition.
+3. **Assisted value.** Pass the handler as an assisted parameter through the generated factory. Works,
+   but couples every presenter signature to Android for two menu items.
+
+Option 1 for anything that should be testable, option 2 if the button should not involve the presenter
+at all. Do not attempt constructor injection.
+
+Either way, keep the `ActivityNotFoundException` guard that exists today (`MenuActivity.kt:78`) and
+extend it to the privacy link, which has none.
 
 ### Play in-app updates
 
@@ -247,8 +298,11 @@ The app's own ViewModel *classes* go; the androidx dependency stays.
 ## Tests
 
 - Presenter tests with `circuit-test`: date change cancels the stale result; Late Lunch → Dinner
-  fallback; closed-court filtering and ordering; rapid favorite toggles; cache → error → retry;
-  preference updates; navigation events; reorder and visibility persistence including write failure.
+  fallback; closed-court filtering and ordering; rapid favorite toggles; preference updates;
+  navigation events; reorder and visibility persistence including write failure. On the error paths,
+  three *separate* cases rather than one sequence — (a) no cache + failure → error state, retry
+  recovers; (b) cache present + failure → content retained and marked stale per the decision above,
+  **never** an error state; (c) snackbar message shown once and not replayed on recomposition.
 - Instrumented / device: full navigation round trip, duplicate-tap prevention, root Back finishes,
   meal-menu Back beats destination Back, predictive-back completion *and* cancellation, rotation, and
   saved-state restoration from every destination.
@@ -268,9 +322,24 @@ The app's own ViewModel *classes* go; the androidx dependency stays.
 ./gradlew assembleRelease                # R8 — needs app/androidkey.jks
 ```
 
-`androidkey.jks` is normally absent from a working tree. R8 validation matters here specifically
-because serialization registrations and generated Circuit factories are reflection-adjacent — if the
-release build cannot run, say so explicitly rather than assuming it passes.
+`androidkey.jks` is normally absent from a working tree, so `assembleRelease` may not be runnable
+locally — say so explicitly rather than assuming it passes.
+
+**`assembleRelease` is not sufficient acceptance for the persistence guarantees.** It proves R8
+*compiles*; it proves nothing about a minified navigation stack deserializing. The stated guarantee —
+"serialization surviving R8" — requires actually exercising restoration in a minified build:
+
+1. install the minified release (or a `minifyEnabled true` debug variant signed with a debug key, which
+   avoids needing the release keystore), then
+2. force process death — `adb shell am kill com.moufee.purduemenus` with the app backgrounded, or
+   Developer Options → "Don't keep activities" — and
+3. confirm the stack, date, meal, court, and scroll position all come back.
+
+Do this from Settings and from Custom Order, not just from Menu: a stack of depth 2 or 3 is what
+actually exercises serializer lookup for every registered `Screen`. Serializer registrations are
+generated code referenced reflectively through the saver, so this is precisely the class of failure R8
+introduces and a debug build cannot reveal. Add `proguard-rules.pro` keeps only if this test fails —
+not pre-emptively.
 
 Stage complete when only `MenuActivity` remains, all three destinations are Circuit presenters, both
 application ViewModels are gone, and the restoration checks pass — with Hilt still in place.

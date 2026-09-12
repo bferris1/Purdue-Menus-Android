@@ -1,6 +1,7 @@
 # Stage 3 — Hilt → Metro (optional)
 
-**Depends on:** Stage 1 (hard — see below). **Abandonable at any point without losing Stages 1–2.**
+**Depends on:** Stage 1 only (hard — it deletes the Java class Metro cannot process).
+**Not dependent on Stage 2.** **Abandonable at any point without losing Stages 1–2.**
 
 ## Goal
 
@@ -12,7 +13,11 @@ providers and scopes, and `circuit.codegen.mode` switched from `hilt` to `metro`
 Metro is a compiler-plugin DI framework, so the payoff is dropping the Hilt/Dagger annotation
 processor from the build and gaining Metro's compile-time graph model. For a **single-module app
 already on Hilt + KSP**, that is a modest build-time improvement and zero behavior change. It is
-worth doing; it is not worth gating Stages 1 and 2 behind, which is why it moved last.
+worth doing; it is not worth gating Stages 1 and 2 behind, which is why it is last.
+
+Note this is an argument about *payoff*, not risk. Metro 1.4.3 builds against this project's exact
+Kotlin version (see Step 1), so the earlier framing of this stage as risky was wrong. It is last
+because it is the least valuable, not because it is the most dangerous.
 
 Nothing in Stages 1 or 2 has to be revisited to do this, and nothing in them breaks if it never
 happens.
@@ -26,26 +31,37 @@ happens.
    find app/src/main -name '*.java' | xargs grep -l 'javax.inject' || echo "clean"
    ```
    (`DateTimeHelper.java` may remain — it is called statically, never injected.)
-2. Stage 2 complete, so there are no ViewModels and no `@AndroidEntryPoint` activities left to
-   migrate beyond `MenuActivity`.
+2. **Not a prerequisite: Stage 2.** This stage can run before or after the Circuit conversion. The
+   ordering trade-off, stated honestly:
 
-## Step 1 — Compatibility gate (with a defined fallback)
+   | | Cost |
+   | --- | --- |
+   | **After Stage 2** (the assumed order here) | one KSP arg, ~9 scope annotations `SingletonComponent::class` → `AppScope::class`, three assisted-factory annotation swaps, one saver provider. All mechanical and compiler-caught. |
+   | **Before Stage 2** | Metro has **no `@HiltViewModel` equivalent** — its runtime contains no Android or ViewModel classes at all — so `MenuViewModel` and `LocationSettingsViewModel` each need a hand-rolled `ViewModelProvider.Factory` that Stage 2 then deletes. Plus an early `HiltTestRunner` rewrite that Stage 2 partly invalidates. |
 
-Metro is a Kotlin compiler plugin built on internal FIR/IR APIs, so it is tightly coupled to the
-Kotlin version. This is the real risk of the stage, and the numbers do not currently line up:
+   Neither is wrong. After-Stage-2 discards annotation swaps the compiler catches; before-Stage-2
+   discards hand-written interim code that has to work correctly in the meantime. That is the only
+   reason this document assumes the later position.
 
-| | This project | Circuit 0.38.0 |
-| --- | --- | --- |
-| Kotlin | 2.4.20 | 2.4.10 |
-| KSP | 2.3.12 | 2.3.11 |
-| Metro | — | **1.4.2** |
+## Step 1 — Version pin and compile spike
 
-**On version claims:** the earlier plan asserted Metro 1.4.3 was "verified as published." Nothing
-locally supports that — Circuit's own catalog pins `metro = "1.4.2"`, and the Gradle cache on this
-machine only has 1.3.2. Resolve the actual latest release and its declared Kotlin support before
-pinning a number; do not carry an unverified version into the build.
+**Pin Metro 1.4.3.** Verified against Metro's own published sources:
 
-Then verify against the **exact current toolchain**, not a reduced one:
+- 1.4.3 was released **2026-09-08**, and its changelog entry states it builds against **Kotlin
+  2.4.20** — exactly this project's version. (Runtime artifacts still target Kotlin 2.3.0.)
+- Metro's [compatibility matrix](https://github.com/ZacSweers/metro/blob/main/docs/compatibility.md)
+  lists Kotlin `2.4.20` as supported by Metro **`1.2.0 -`**, open-ended.
+
+**Correction to an earlier premise.** A previous draft of this plan claimed the versions "do not line
+up" because Circuit 0.38.0 pins `metro = 1.4.2` and `kotlin = 2.4.10`. That inferred a constraint from
+a coincidence. Metro is *not* pinned 1:1 to a Kotlin version — the matrix documents ranges with
+best-effort forward compatibility of roughly N+2 — and Kotlin 2.4.10 is Circuit's own choice, not
+something Metro imposes. Kotlin 2.4.20 has been supported since Metro 1.2.0. **There is no known
+version conflict, and no reason to expect this stage to be blocked.**
+
+That downgrades what follows from a project-threatening gate to routine verification. Still do it
+first, on a throwaway branch, because a compiler-plugin DI framework is worth smoke-testing before
+committing a migration to it:
 
 - graph construction and `@SingleIn` scoping
 - assisted injection (`dev.zacsweers.metro.AssistedFactory`) for presenter factories
@@ -53,15 +69,12 @@ Then verify against the **exact current toolchain**, not a reduced one:
 - `@CircuitSerializable` registration generation in `metro` mode
 - debug compilation **and** a release R8 build
 
-**Fallback branches — decide before starting, not mid-migration:**
+The spike is an afternoon and is independent of the migration, so it can run during Stage 1 — there is
+no value in learning the answer last.
 
-| Finding | Action |
-| --- | --- |
-| A Metro release supports Kotlin 2.4.20 | proceed |
-| Latest Metro supports only ≤ 2.4.10 | **stop and wait.** Do not downgrade Kotlin — Stage 2 is shipped and working on 2.4.20, and a Kotlin downgrade to enable optional DI churn is a bad trade |
-| Metro works but Circuit's `metro` codegen mode misbehaves on this version | stop; `codegen.mode=hilt` is still correct and shipped |
-
-A gate with no fallback is a stall. All three outcomes above are acceptable endings for this stage.
+**If the spike does fail**, the fallback is unchanged and cheap: `codegen.mode=hilt` is shipped and
+correct, so stopping here costs nothing already built. Do not downgrade Kotlin to force this through —
+it is optional DI work with no user-visible payoff.
 
 ## Step 2 — Graph and providers
 
@@ -134,7 +147,11 @@ Verify specifically:
 - graph construction succeeds and singletons are identity-stable across accessors
 - a worker can be created *before* and *after* application `onCreate` completes
 - generated Circuit presenter/UI factories and serializer registrations are present in `metro` mode
-- the release R8 build succeeds and a restored nav stack still deserializes under minification
+- **nav-stack restoration actually runs under minification** — not merely that `assembleRelease`
+  succeeded. Repeat the installed-minified-build + forced-process-death check from Stage 2's acceptance
+  section: R8 compiling says nothing about generated Metro registrations surviving shrinking, and
+  swapping the DI framework changes exactly the code that produces those registrations, so this is the
+  single most likely place for this stage to break silently.
 
 Behavior must be bit-for-bit unchanged from the end of Stage 2. Any user-visible difference here is a
 regression, not a feature — there is nothing in this stage a user can see.
