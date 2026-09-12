@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -303,14 +304,14 @@ private fun MenuTopAppBar(onSettingsClicked: () -> Unit, onFeedbackClicked: () -
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_settings)) },
+                    text = { Text(stringResource(R.string.action_settings), style = MenusTextStyles.RowTitle) },
                     onClick = {
                         menuExpanded = false
                         onSettingsClicked()
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_send_feedback)) },
+                    text = { Text(stringResource(R.string.action_send_feedback), style = MenusTextStyles.RowTitle) },
                     onClick = {
                         menuExpanded = false
                         onFeedbackClicked()
@@ -359,7 +360,7 @@ private fun DiningCourtTabs(
             Tab(
                 selected = selected,
                 onClick = { onTabSelected(index) },
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Row(
                     Modifier.padding(horizontal = 16.dp),
@@ -435,7 +436,7 @@ private fun MealSelector(
         Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp)
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(colors.mealBg)
             .border(1.dp, colors.mealBorder, RoundedCornerShape(14.dp))
@@ -703,7 +704,8 @@ private fun MenuItemRow(item: MenuItemViewObject, onLongPressed: (MenuItemViewOb
         Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = {}, onLongClick = { onLongPressed(item) })
-            .padding(horizontal = 16.dp, vertical = 11.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

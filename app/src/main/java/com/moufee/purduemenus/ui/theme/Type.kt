@@ -5,6 +5,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import com.moufee.purduemenus.R
 
@@ -18,53 +19,72 @@ val DMSans = FontFamily(
 
 private val Default = Typography()
 
-val MenusTypography = Typography(
-    displayLarge = Default.displayLarge.copy(fontFamily = DMSans),
-    displayMedium = Default.displayMedium.copy(fontFamily = DMSans),
-    displaySmall = Default.displaySmall.copy(fontFamily = DMSans),
-    headlineLarge = Default.headlineLarge.copy(fontFamily = DMSans),
-    headlineMedium = Default.headlineMedium.copy(fontFamily = DMSans),
-    headlineSmall = Default.headlineSmall.copy(fontFamily = DMSans),
-    titleLarge = Default.titleLarge.copy(fontFamily = DMSans),
-    titleMedium = Default.titleMedium.copy(fontFamily = DMSans),
-    titleSmall = Default.titleSmall.copy(fontFamily = DMSans),
-    bodyLarge = Default.bodyLarge.copy(fontFamily = DMSans),
-    bodyMedium = Default.bodyMedium.copy(fontFamily = DMSans),
-    bodySmall = Default.bodySmall.copy(fontFamily = DMSans),
-    labelLarge = Default.labelLarge.copy(fontFamily = DMSans),
-    labelMedium = Default.labelMedium.copy(fontFamily = DMSans),
-    labelSmall = Default.labelSmall.copy(fontFamily = DMSans),
+/**
+ * How much larger than the artboards the app sets its text, for legibility. Everything scales by
+ * this together — the M3 roles below and [MenusTextStyles] alike — so the hierarchy between the
+ * sizes survives a change to it.
+ */
+private const val TypeScale = 1.07f
+
+/** [DMSans] at [TypeScale], keeping whatever line height and spacing the role already carried. */
+private fun TextStyle.branded() = copy(
+    fontFamily = DMSans,
+    fontSize = if (fontSize.isSpecified) fontSize * TypeScale else fontSize,
+    lineHeight = if (lineHeight.isSpecified) lineHeight * TypeScale else lineHeight,
 )
 
 /**
- * The handful of styles the redesigned screens call out specifically. Sizes are taken straight from
- * the 390dp-wide artboards, where one CSS pixel is one dp.
+ * The M3 roles. Only components that draw their own text read these — the snackbar, mostly; every
+ * screen in the app names a style from [MenusTextStyles] instead.
+ */
+val MenusTypography = Typography(
+    displayLarge = Default.displayLarge.branded(),
+    displayMedium = Default.displayMedium.branded(),
+    displaySmall = Default.displaySmall.branded(),
+    headlineLarge = Default.headlineLarge.branded(),
+    headlineMedium = Default.headlineMedium.branded(),
+    headlineSmall = Default.headlineSmall.branded(),
+    titleLarge = Default.titleLarge.branded(),
+    titleMedium = Default.titleMedium.branded(),
+    titleSmall = Default.titleSmall.branded(),
+    bodyLarge = Default.bodyLarge.branded(),
+    bodyMedium = Default.bodyMedium.branded(),
+    bodySmall = Default.bodySmall.branded(),
+    labelLarge = Default.labelLarge.branded(),
+    labelMedium = Default.labelMedium.branded(),
+    labelSmall = Default.labelSmall.branded(),
+)
+
+/**
+ * The handful of styles the redesigned screens call out specifically. Sizes come from the 390dp-wide
+ * artboards, where one CSS pixel is one dp, with [TypeScale] already applied and rounded to the
+ * nearest half point — so they are written out literally rather than computed.
  */
 object MenusTextStyles {
-    val AppBarTitle = TextStyle(fontFamily = DMSans, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp)
-    val Tab = TextStyle(fontFamily = DMSans, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-    val TabSelected = TextStyle(fontFamily = DMSans, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-    val Badge = TextStyle(fontFamily = DMSans, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-    val MealName = TextStyle(fontFamily = DMSans, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-    val MealTime = TextStyle(fontFamily = DMSans, fontSize = 13.sp)
-    val StationHeader = TextStyle(fontFamily = DMSans, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-    val ItemName = TextStyle(fontFamily = DMSans, fontSize = 15.sp)
-    val Chip = TextStyle(fontFamily = DMSans, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
-    val DateLabel = TextStyle(fontFamily = DMSans, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    val AppBarTitle = TextStyle(fontFamily = DMSans, fontSize = 21.5f.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp)
+    val Tab = TextStyle(fontFamily = DMSans, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+    val TabSelected = TextStyle(fontFamily = DMSans, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    val Badge = TextStyle(fontFamily = DMSans, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    val MealName = TextStyle(fontFamily = DMSans, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    val MealTime = TextStyle(fontFamily = DMSans, fontSize = 14.sp)
+    val StationHeader = TextStyle(fontFamily = DMSans, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+    val ItemName = TextStyle(fontFamily = DMSans, fontSize = 16.sp)
+    val Chip = TextStyle(fontFamily = DMSans, fontSize = 10.5f.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
+    val DateLabel = TextStyle(fontFamily = DMSans, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
 
     /** The title of a settings row, and the name of a location on the order screen. */
-    val RowTitle = TextStyle(fontFamily = DMSans, fontSize = 15.sp)
+    val RowTitle = TextStyle(fontFamily = DMSans, fontSize = 16.sp)
     /** The current value a settings row carries under its title. */
-    val RowSummary = TextStyle(fontFamily = DMSans, fontSize = 12.5f.sp, lineHeight = 17.sp)
+    val RowSummary = TextStyle(fontFamily = DMSans, fontSize = 13.5f.sp, lineHeight = 18.sp)
     /** A segment of the appearance picker. */
-    val SegmentLabel = TextStyle(fontFamily = DMSans, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    val SegmentLabel = TextStyle(fontFamily = DMSans, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     /** The version line under the last settings card. */
-    val Footer = TextStyle(fontFamily = DMSans, fontSize = 12.sp, lineHeight = 16.sp)
+    val Footer = TextStyle(fontFamily = DMSans, fontSize = 13.sp, lineHeight = 17.sp)
 
     /** The sentence a screen opens with, above its first card. */
-    val Headline = TextStyle(fontFamily = DMSans, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 25.sp, letterSpacing = (-0.2).sp)
+    val Headline = TextStyle(fontFamily = DMSans, fontSize = 20.5f.sp, fontWeight = FontWeight.SemiBold, lineHeight = 27.sp, letterSpacing = (-0.2).sp)
     /** Explanatory prose under a [Headline]. */
-    val Body = TextStyle(fontFamily = DMSans, fontSize = 14.sp, lineHeight = 21.sp)
+    val Body = TextStyle(fontFamily = DMSans, fontSize = 15.sp, lineHeight = 22.5f.sp)
     /** The label above a text field. It stays put rather than floating away as you type. */
-    val FieldLabel = TextStyle(fontFamily = DMSans, fontSize = 12.5f.sp, fontWeight = FontWeight.SemiBold)
+    val FieldLabel = TextStyle(fontFamily = DMSans, fontSize = 13.5f.sp, fontWeight = FontWeight.SemiBold)
 }

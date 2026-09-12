@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -194,6 +195,8 @@ private fun ShownLocationRow(
             text = location.FormalName,
             style = MenusTextStyles.RowTitle,
             color = if (isDragged) colors.mealInk else colors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         VisibilityToggle(
@@ -219,6 +222,8 @@ private fun HiddenLocationRow(location: Location, onToggleVisibility: () -> Unit
             text = location.FormalName,
             style = MenusTextStyles.RowTitle,
             color = colors.dim,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         VisibilityToggle(isHidden = true, tint = colors.dim, onClick = onToggleVisibility)

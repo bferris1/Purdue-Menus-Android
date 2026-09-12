@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -217,7 +217,7 @@ private fun AppearanceSegment(
     val shape = RoundedCornerShape(10.dp)
     Box(
         modifier
-            .height(36.dp)
+            .heightIn(min = 36.dp)
             .clip(shape)
             .let { if (selected) it.background(colors.accent) else it.border(1.dp, colors.hairline, shape) }
             .clickable(onClick = onClick),
