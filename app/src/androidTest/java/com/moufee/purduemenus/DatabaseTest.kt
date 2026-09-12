@@ -53,7 +53,7 @@ class DatabaseTest {
     }
 
     @Test
-    fun testLocation() {
+    fun testLocation() = runBlocking {
         val location = Location("Windsor", "WIND", "Windsor Dining Court", 0)
         locationDao.insertAll(listOf(location))
         val allLocations: List<Location> = locationDao.getAllList()

@@ -38,17 +38,23 @@ Single Gradle module (`:app`), package `com.moufee.purduemenus`, all-Compose UI,
 
 This is the most important thing to know about the data layer. Room (`db/AppDatabase.kt`) stores only `Favorite` and `Location`. Day menus live as files in `context.cacheDir` named `yyyy-MM-dd.day-menu.json`, written and read by `api/MenuCache.kt` through a Moshi adapter for `DayMenu`.
 
-`MenuRepository.observeMenus` is cache-first-then-network in a single `Flow`:
+`MenuRepository.observeMenus(date)` is cache-first-then-network for one day, fetching against the **full** catalog (visibility/sorting are the consumer's job, so hiding a court never re-downloads a day):
 
 1. emit `Resource.Success` from `MenuCache` if a file exists, otherwise `Resource.Loading`
-2. fetch from the network, emit `Resource.Success`, write the result back to the cache
+2. join a single-flighted `refreshDay(date)` network download, then re-emit `Resource.Success` from the cache
 3. on network failure, emit `Resource.Error` **only if** nothing was emitted from cache — a stale cached menu deliberately survives a failed refresh
 
-`MenuDownloader` fans out one request per visible location inside a `supervisorScope` and collects whatever succeeds; it rethrows the last error only when *every* location failed. So a partial menu is a normal, successful result.
+The repository's APIs are side-effect-free observers (`observeLocations`, `observeVisibleLocations`, `observeMenus`) plus explicit operations (`refreshLocations()`, `refreshDay(date)`). No property getter starts a network fetch any more; `MenuViewModel` calls `refreshLocations()` explicitly at init. `refreshDay` is single-flighted per date through an in-flight registry on the injected `@ApplicationScope` `CoroutineScope` (from `di/ConcurrencyModule.kt`), so a worker prefetch and a foreground refresh for the same date join one download, and cancelling a joiner doesn't abort it. An empty catalog returns `RefreshResult.EmptyCatalog` and is **never** persisted.
 
-`workers/DownloadWorker` prefetches the next 7 days into the same `MenuCache`, enqueued as unique periodic work (`"downloader"`, 1 day, requires network + battery not low) from `MenuActivity.onCreate`.
+`MenuCache` `get`/`put` are `suspend` on an injected `@IoDispatcher`, serialized by a `Mutex` rather than `@Synchronized`. `LocationDao`'s catalog reconciliation is one `@Transaction suspend reconcileCatalog`, so a mid-write failure can't leave the table half-updated. Location order/visibility writes are *accepted* on `appScope` with latest-wins-by-revision conflict resolution — navigation never blocks on durability.
 
-`MenuDownloader.getMenus()` maps generated Apollo models directly into the meal-first `DayMenu`. It retains meal names and legacy favorite `itemId` values, derives vegetarian flags from preference traits, and converts offset timestamps to Purdue local time. A GraphQL error or null court/menu fails that location; cancellation propagates. `MenuRepository` uses `GetDiningCourts` and validates/decodes global location IDs to keep legacy Room keys and user preferences.
+The old `util/AppExecutors.java` is gone (it had a Java `@Inject` constructor that Metro cannot process; this was the hard prerequisite for Stage 3). `MenuRepository` and `FavoritesRepository` constructor-inject what they need; `FavoritesRepository.toggleFavorite(item)` is atomic per item id, so two fast taps can't both insert.
+
+`MenuDownloader` fans out one request per location inside a `supervisorScope` and collects whatever succeeds; it rethrows the last error only when *every* location failed. So a partial menu is a normal, successful result.
+
+`workers/DownloadWorker` prefetches the next 7 days into the same `MenuCache`, enqueued as unique periodic work (`"downloader"`, 1 day, requires network + battery not low) from `MenuActivity.onCreate`. It calls `refreshLocations()` first (the catalog is no longer populated implicitly), routes every day through `refreshDay`, and maps `RefreshResult` to WorkManager outcomes (`success` / `retry` / `failure`) instead of always returning success.
+
+`MenuDownloader.getMenus()` maps generated Apollo models directly into the meal-first `DayMenu`. It retains meal names and legacy favorite `itemId` values, derives vegetarian flags from preference traits, and converts offset timestamps to Purdue local time. A GraphQL error or null court/menu fails that location; cancellation propagates. `MenuRepository.refreshLocations()` uses `GetDiningCourtsQuery` and validates/decodes global location IDs to keep legacy Room keys, and validates the whole response before any write so partial data never deletes saved locations.
 
 ### WorkManager uses a hand-rolled factory, not `@HiltWorker`
 
@@ -83,6 +89,7 @@ Purdue retired BoilerKey in favour of Microsoft SSO, so the whole login path was
 - Local unit tests (`app/src/test`) use JUnit4 + MockK + Truth, with `okhttp3.mockwebserver` for the API layer and `kotlinx-coroutines-test`. `unitTests.includeAndroidResources` is on.
 - Instrumented tests (`app/src/androidTest`) use Hilt via the custom `HiltTestRunner` and `work-testing`. They cover the database, migrations and `DownloadWorker`; there is no Compose UI test left since `LoginActivityTest` went with the login screen. Note `assembleDebug` does not compile this source set — run `./gradlew compileDebugAndroidTestKotlin` after changing a screen's signature.
 - Room schemas are exported to `app/schemas/` and added to the androidTest assets, so `MigrationTest` can run real migrations. `AppDatabase` declares `MIGRATION_1_2` and `MIGRATION_2_3` but also sets `fallbackToDestructiveMigration()` — a schema change needs a new migration *and* a bumped version, or user data is silently dropped.
+- **Note:** `MigrationTest` (`migrate1To2`, `migrate2To3`) currently fails on-device with a kotlinx-serialization `AbstractMethodError` in `FieldBundle$$serializer` — a Room/kotlinx-serialization binary incompatibility in the androidTest runtime, pre-existing and unrelated to application code.
 
 ## Gotchas
 

@@ -1,8 +1,13 @@
 package com.moufee.purduemenus.api
 
 import android.content.Context
+import com.moufee.purduemenus.di.IoDispatcher
 import com.moufee.purduemenus.repository.data.menus.DayMenu
 import com.squareup.moshi.Moshi
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.joda.time.LocalDate
 import org.joda.time.format.DateTimeFormat
 import java.io.File
@@ -14,34 +19,38 @@ import javax.inject.Singleton
 
 
 @Singleton
-class MenuCache @Inject constructor(val context: Context, val moshi: Moshi) {
+class MenuCache @Inject constructor(
+    val context: Context,
+    val moshi: Moshi,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+) {
 
     private val formatter = DateTimeFormat.forPattern("yyyy-MM-dd")
     private val jsonAdapter = moshi.adapter(DayMenu::class.java)
 
-    fun get(dateTime: LocalDate): DayMenu? {
-        val date = formatter.print(dateTime)
-        val filename = "$date.day-menu.json"
-        val filesDir = context.cacheDir
-        val sourceFile = File(filesDir, filename)
+    // A suspend function cannot safely hold a monitor across a suspension point, so reads and
+    // writes serialize on a Mutex rather than @Synchronized.
+    private val writeMutex = Mutex()
+
+    suspend fun get(dateTime: LocalDate): DayMenu? = withContext(ioDispatcher) {
+        val sourceFile = File(context.cacheDir, filename(dateTime))
         if (!sourceFile.exists())
-            return null
-        return FileReader(sourceFile).use { fileReader ->
+            return@withContext null
+        FileReader(sourceFile).use { fileReader ->
             fileReader.readText()
         }.let { jsonAdapter.fromJson(it) }
-
     }
 
-    //todo: unchecked exception?
-    @Synchronized
     @Throws(IOException::class)
-    fun put(menu: DayMenu) {
-        val date = formatter.print(menu.date)
-        val filename = "$date.day-menu.json"
-        val filesDir = context.cacheDir
-        val outputFile = File(filesDir, filename)
-        FileWriter(outputFile).use {
-            it.write(jsonAdapter.toJson(menu))
+    suspend fun put(menu: DayMenu) {
+        writeMutex.withLock {
+            withContext(ioDispatcher) {
+                FileWriter(File(context.cacheDir, filename(menu.date))).use {
+                    it.write(jsonAdapter.toJson(menu))
+                }
+            }
         }
     }
+
+    private fun filename(date: LocalDate): String = "${formatter.print(date)}.day-menu.json"
 }

@@ -6,6 +6,8 @@ import com.moufee.purduemenus.api.MenuCache
 import com.moufee.purduemenus.di.AppModule
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 import org.joda.time.LocalDate
 import org.joda.time.LocalTime
 import org.junit.Rule
@@ -16,10 +18,10 @@ import java.io.File
 class MenuCacheTest {
     @get:Rule val directory = TemporaryFolder()
 
-    @Test fun `existing cache format and favorite IDs survive read and write`() {
+    @Test fun `existing cache format and favorite IDs survive read and write`() = runTest {
         val context = mockk<Context>()
         every { context.cacheDir } returns directory.root
-        val cache = MenuCache(context, AppModule().provideMoshi())
+        val cache = MenuCache(context, AppModule().provideMoshi(), Dispatchers.IO)
         val date = LocalDate(2026, 9, 10)
         File(directory.root, "2026-09-10.day-menu.json").writeText("""
             {"date":"9/10/2026","meals":{"Late Lunch":{"name":"Late Lunch","locations":{

@@ -8,7 +8,7 @@ import com.moufee.purduemenus.repository.data.menus.Favorite
 import kotlinx.coroutines.flow.Flow
 
 @Dao interface FavoriteDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE) fun insertFavorites(favorites: List<Favorite>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertFavorites(favorites: List<Favorite>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertFavorites(vararg favorites: Favorite)
 

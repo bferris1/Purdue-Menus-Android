@@ -46,7 +46,7 @@ class MenuViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptySet()
     )
-    val locations: StateFlow<List<Location>> = mMenuRepository.visibleLocations.stateIn(
+    val locations: StateFlow<List<Location>> = mMenuRepository.observeVisibleLocations().stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
@@ -71,8 +71,11 @@ class MenuViewModel @Inject constructor(
 
     init {
         mSelectedMeal.value = DateTimeHelper.getCurrentMeal()
+        // The catalog used to be refreshed implicitly the first time a location property was read;
+        // kick it off explicitly now that observing no longer starts a fetch.
+        viewModelScope.launch { mMenuRepository.refreshLocations() }
         dayMenu = mCurrentDate.flatMapLatest {
-            mMenuRepository.observeVisibleMenus(it)
+            mMenuRepository.observeMenus(it)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -151,13 +154,12 @@ class MenuViewModel @Inject constructor(
     }
 
     fun reloadData() {
-        mCurrentDate.value.let { mCurrentDate.value = it }
+        // Assigning the StateFlow to itself used to be a no-op; actually refresh the current day.
+        viewModelScope.launch { mMenuRepository.refreshDay(mCurrentDate.value) }
     }
 
     fun toggleFavorite(item: MenuItem): Boolean {
-        viewModelScope.launch {
-            if (favoriteSet.value.contains(item.id)) favoritesRepository.removeFavorite(item) else favoritesRepository.addFavorite(item)
-        }
+        viewModelScope.launch { favoritesRepository.toggleFavorite(item) }
         return true
     }
 }
