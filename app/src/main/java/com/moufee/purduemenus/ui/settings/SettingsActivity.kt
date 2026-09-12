@@ -9,7 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -59,7 +59,8 @@ class SettingsActivity : AppCompatActivity() {
             MenusTheme {
                 val preferences by appPreferenceManager.preferencesFlow
                     .collectAsState(initial = AppPreferencesSerializer.defaultValue)
-                val locations by mMenuRepository.locations.observeAsState(emptyList())
+                val locationsFlow = remember { mMenuRepository.observeLocations() }
+                val locations by locationsFlow.collectAsState(initial = emptyList())
                 SettingsScreen(
                     preferences = preferences,
                     shownLocationCount = locations.count { !it.isHidden },

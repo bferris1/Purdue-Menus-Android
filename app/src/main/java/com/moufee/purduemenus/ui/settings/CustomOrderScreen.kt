@@ -20,9 +20,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,7 +57,7 @@ private val LocationRowPitch = LocationRowHeight + DividerThickness
  */
 @Composable
 fun CustomOrderScreen(viewModel: LocationSettingsViewModel, onNavigateUp: () -> Unit) {
-    val liveLocations by viewModel.locations.observeAsState()
+    val liveLocations by viewModel.locations.collectAsState(initial = null)
     LaunchedEffect(liveLocations) {
         liveLocations?.let { viewModel.initializeOnce(it) }
     }

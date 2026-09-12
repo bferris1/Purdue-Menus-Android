@@ -5,9 +5,11 @@ import com.google.common.truth.Truth.assertThat
 import com.moufee.purduemenus.db.LocationDao
 import com.moufee.purduemenus.repository.data.menus.Location
 import io.mockk.Called
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -30,15 +32,16 @@ class GraphqlLocationsTest {
         server.start()
         client = ApolloClient.Builder().serverUrl(server.url("/menus/v3/GraphQL").toString()).build()
         dao = mockk()
-        every { dao.insertAll(any()) } answers {
-            // Model Room's existing INSERT OR IGNORE behavior.
-            firstArg<List<Location>>().forEach { incoming ->
-                if (stored.none { it.LocationId == incoming.LocationId }) stored.add(incoming)
+        // Stands in for the real @Transaction body: INSERT OR IGNORE, then drop what the API
+        // no longer lists.
+        coEvery { dao.reconcileCatalog(any()) } answers {
+            val incoming = firstArg<List<Location>>()
+            incoming.forEach { court ->
+                if (stored.none { it.LocationId == court.LocationId }) stored.add(court)
             }
+            stored.retainAll { current -> incoming.any { it.LocationId == current.LocationId } }
         }
-        every { dao.getAllList() } answers { stored.toList() }
-        every { dao.delete(any()) } answers { stored.remove(firstArg<Location>()); Unit }
-        repository = MenuRepository(client, mockk(), dao, mockk(), mockk())
+        repository = MenuRepository(client, CoroutineScope(SupervisorJob()), dao, mockk(), mockk())
     }
 
     @After

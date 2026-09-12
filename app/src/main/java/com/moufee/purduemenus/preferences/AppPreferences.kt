@@ -1,8 +1,6 @@
 package com.moufee.purduemenus.preferences
 
 import androidx.datastore.core.DataStore
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -57,5 +55,4 @@ class AppPreferenceManager @Inject constructor(
         }
     }
 
-    fun getCurrentPreferences() = runBlocking { dataStore.data.first() }
 }

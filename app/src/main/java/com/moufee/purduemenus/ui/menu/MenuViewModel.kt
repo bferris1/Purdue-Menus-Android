@@ -10,6 +10,7 @@ import com.moufee.purduemenus.repository.MenuRepository
 import com.moufee.purduemenus.repository.data.menus.DayMenu
 import com.moufee.purduemenus.repository.data.menus.DiningCourtMeal
 import com.moufee.purduemenus.repository.data.menus.Location
+import com.moufee.purduemenus.repository.data.menus.Meal
 import com.moufee.purduemenus.repository.data.menus.MenuItem
 import com.moufee.purduemenus.util.DateTimeHelper
 import com.moufee.purduemenus.util.Resource
@@ -46,7 +47,8 @@ class MenuViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptySet()
     )
-    val locations: StateFlow<List<Location>> = mMenuRepository.visibleLocations.stateIn(
+    private val visibleLocations = mMenuRepository.observeVisibleLocations()
+    val locations: StateFlow<List<Location>> = visibleLocations.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
@@ -71,8 +73,17 @@ class MenuViewModel @Inject constructor(
 
     init {
         mSelectedMeal.value = DateTimeHelper.getCurrentMeal()
-        dayMenu = mCurrentDate.flatMapLatest {
-            mMenuRepository.observeVisibleMenus(it)
+        // Nothing fetches the dining court list as a side effect of observing any more, so the
+        // catalog is initialized here.
+        viewModelScope.launch { mMenuRepository.refreshLocations() }
+        // The repository fetches the whole catalog so that hiding a court does not re-download the
+        // day; hidden courts are dropped here instead. Filtering the DayMenu rather than just the
+        // tab list keeps hasLateLunch and the meal selector consistent with what is on screen.
+        dayMenu = combine(
+            mCurrentDate.flatMapLatest { mMenuRepository.observeMenus(it) },
+            visibleLocations,
+        ) { menu, visible ->
+            menu.restrictedTo(visible)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -151,13 +162,23 @@ class MenuViewModel @Inject constructor(
     }
 
     fun reloadData() {
-        mCurrentDate.value.let { mCurrentDate.value = it }
+        viewModelScope.launch { mMenuRepository.refreshDay(mCurrentDate.value) }
     }
 
     fun toggleFavorite(item: MenuItem): Boolean {
-        viewModelScope.launch {
-            if (favoriteSet.value.contains(item.id)) favoritesRepository.removeFavorite(item) else favoritesRepository.addFavorite(item)
-        }
+        // The repository decides from stored state: reading favoriteSet here let two fast taps
+        // both see "not a favorite".
+        viewModelScope.launch { favoritesRepository.toggleFavorite(item) }
         return true
     }
+}
+
+/** Drops the dining courts the user has hidden, leaving no empty meals behind. */
+private fun Resource<DayMenu>.restrictedTo(visible: List<Location>): Resource<DayMenu> {
+    if (this !is Resource.Success) return this
+    val visibleNames = visible.mapTo(mutableSetOf()) { it.Name }
+    val meals = data.meals
+        .mapValues { (_, meal) -> Meal(meal.name, meal.locations.filterKeys { it in visibleNames }) }
+        .filterValues { it.locations.isNotEmpty() }
+    return Resource.Success(DayMenu(data.date, meals))
 }

@@ -1,18 +1,20 @@
 package com.moufee.purduemenus.ui.settings
 
 import androidx.compose.runtime.mutableStateListOf
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.moufee.purduemenus.repository.MenuRepository
 import com.moufee.purduemenus.repository.data.menus.Location
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class LocationSettingsViewModel
 @Inject
 constructor(private val menuRepository: MenuRepository) : ViewModel() {
-    val locations: LiveData<List<Location>> = menuRepository.locations
+    val locations: Flow<List<Location>> = menuRepository.observeLocations()
 
     /**
      * Once initialized, this list is the single source of truth for the location info.
@@ -43,9 +45,10 @@ constructor(private val menuRepository: MenuRepository) : ViewModel() {
         orderedLocations.add(to, orderedLocations.removeAt(from))
     }
 
+    /** The repository takes each location's position in the list as its display order. */
     fun saveOrder() {
-        orderedLocations.forEachIndexed { index, location -> location.displayOrder = index }
-        menuRepository.updateLocations(orderedLocations.toList())
+        val order = orderedLocations.toList()
+        viewModelScope.launch { menuRepository.saveLocationOrder(order) }
     }
 
     fun toggleVisibility(location: Location) {
@@ -53,7 +56,7 @@ constructor(private val menuRepository: MenuRepository) : ViewModel() {
         if (index >= 0) {
             val updated = orderedLocations[index].copy(isHidden = !orderedLocations[index].isHidden)
             orderedLocations[index] = updated
-            menuRepository.updateLocations(updated)
+            viewModelScope.launch { menuRepository.setLocationVisibility(updated, updated.isHidden) }
         }
     }
 }
