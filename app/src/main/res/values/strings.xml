@@ -20,6 +20,7 @@
     <string name="yesterday">Yesterday</string>
     <string name="description_favorite_button">Favorite Icon</string>
     <string name="description_vegetarian_icon">Vegetarian Icon</string>
+    <string name="vegetarian_chip_label">VEG</string>
     <string name="title_activity_settings">Settings</string>
 
     <!-- Strings related to Settings -->
@@ -31,6 +32,7 @@
     <string name="preference_vegetarian_summary_off">Vegetarian icons are not shown.</string>
     <string name="action_send_feedback">Send Feedback</string>
     <string name="title_activity_login">Purdue Sign In</string>
+    <string name="title_activity_custom_order">Dining Court Display Order</string>
 
     <string name="pref_night_mode_off" translatable="false">mode_off</string>
     <string name="pref_night_mode_on" translatable="false">mode_on</string>

@@ -6,6 +6,10 @@
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorSecondary</item>
+        <item name="android:statusBarColor">@color/systemBarShell</item>
+        <item name="android:navigationBarColor">@color/systemBarBottom</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <style name="PurdueTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
@@ -29,18 +33,6 @@
 
     <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.AppCompat.Light"/>
     <style name="PurdueTheme.PopupOverlay" parent="ThemeOverlay.AppCompat.Light"/>
-
-    <style name="RecyclerViewHeader" parent="Base.TextAppearance.AppCompat.Medium">
-        <item name="android:textColor">@color/headerColor</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-    </style>
-    <style name="MealButton">
-        <item name="android:textSize">10sp</item>
-        <item name="android:background">?android:attr/selectableItemBackground</item>
-        <item name="android:selectable">true</item>
-        <item name="android:textColor">?android:attr/textColorPrimary</item>
-    </style>
 
 
 </resources>
